@@ -17,7 +17,8 @@
 //     the uninvested cash is what beats the fully-invested baseline; in a
 //     rising window the core plus dip entries participate.
 //   - Dip sleeve: every 6 bars, the three weakest assets whose average
-//     12-bar and 18-bar return is below -2.5% get +15% of equity each
+//     12-bar and 18-bar return is below -2.5% (but whose 12-bar drop is not
+//     a >12% crash) get +15% of equity each
 //     (never above the 25% weight cap). When an asset no longer qualifies
 //     at a later check its target falls back to the core weight, so the
 //     sleeve is sold into the recovery. No new sleeve entries after bar 62
@@ -42,6 +43,7 @@ const CORE_FULL_BAR = 12;
 const DIP_ADD_BPS = 1_500; // +15% of equity per qualifying dip asset
 const DIP_MAX = 3;
 const DIP_THRESHOLD = -0.025; // average 12/18-bar return below -2.5%
+const DIP_CRASH_FLOOR = -0.12; // skip assets in free-fall: a >12% 12-bar drop is a crash, not a dip
 const CHECK_EVERY = 6; // rebalance checks every 6 bars
 const BAND_BPS = 200; // ignore target gaps under 2% of equity
 const NO_NEW_SLEEVE_AFTER = 62; // scored-window bar after which only holding
@@ -72,7 +74,7 @@ function targets(state: BarsState, tradeSeq: number): Map<string, number> {
       const hist = history.get(symbol)!;
       const r12 = ret(hist, 12);
       const r18 = ret(hist, 18);
-      if (r12 === null) continue;
+      if (r12 === null || r12 < DIP_CRASH_FLOOR) continue;
       // With a warm-up the 18-bar return exists early; without one, bar 12-17
       // checks fall back to the 12-bar return alone.
       scored.push({ symbol, score: r18 === null ? r12 : (r12 + r18) / 2 });
